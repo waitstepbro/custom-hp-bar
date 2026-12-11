@@ -936,6 +936,7 @@ public class CustomHpBarPlugin extends Plugin
 		}
 
 		if ("hideNativeBar".equals(event.getKey()) || "showPrayerBar".equals(event.getKey())
+			|| "showForSelf".equals(event.getKey())
 			|| "showNpcShieldBar".equals(event.getKey()) || "showNpcChargeBar".equals(event.getKey()))
 		{
 			clientThread.invokeLater(this::syncNativeBarOverrides);
@@ -980,7 +981,7 @@ public class CustomHpBarPlugin extends Plugin
 		mm2Complete = Quest.MONKEY_MADNESS_II.getState(client) == QuestState.FINISHED;
 	}
 
-	/** Recomputes native-sprite overrides from hideNativeBar and showPrayerBar together, not per toggle. */
+	/** Recomputes native-sprite overrides from hideNativeBar, showPrayerBar and showForSelf together. */
 	private void syncNativeBarOverrides()
 	{
 		// Removal still spans ALL, not HEALTH_ONLY: whatever the last sync applied has to come back
@@ -990,7 +991,10 @@ public class CustomHpBarPlugin extends Plugin
 		{
 			applySpriteOverride(NativeHealthBarSprites.HEALTH_ONLY);
 		}
-		else if (config.showPrayerBar() != CustomHpBarConfig.PrayerBarVisibility.NEVER)
+		// While our own bar shows, renderCallback already suppresses self's whole native overhead bundle,
+		// Prayer bar included - and PRAYER carries SHIELD, so blanking it here would cost every NPC's
+		// native shield bar (Doom, Kephri) for nothing.
+		else if (config.showPrayerBar() != CustomHpBarConfig.PrayerBarVisibility.NEVER && !suppressSelfOverheads)
 		{
 			applySpriteOverride(NativeHealthBarSprites.PRAYER);
 		}
